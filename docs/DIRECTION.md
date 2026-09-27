@@ -124,3 +124,40 @@ From AGENT_CONTRACT.md INVARIANTS, Cargo.toml comments, and ADRs:
 | `replit.md`, `web/` | TypeScript web rebuild line |
 | `verify.ps1`, `build_android.ps1`, `build_wasm.ps1`, `publish.ps1` | Build/verify/deploy pipeline |
 | `assets/balance.toml`, `assets/visual.toml`, `assets/content/*.yaml` | Game balance, visuals, narrative content |
+
+---
+
+## Direction questionnaire (AI-drafted, unconfirmed - 2026-09-27)
+
+The six answers below are Claude's best guess from this file's own evidence
+(prose above), README/AGENTS/ROADMAP/state docs, git log and Portfolio's
+projects.yaml - not something Robert has answered yet. `answered` stays
+empty until he corrects or confirms them (`agentflow direction ask VoidDrift`,
+or `direction VoidDrift = <answer>` in chat, one field at a time).
+
+| Field | Confidence / note |
+|---|---|
+| `purpose` | HIGH |
+| `done_when` | HIGH |
+| `do_not` | HIGH |
+| `audience` | HIGH - a game sold on itch.io. |
+| `hours_per_week` | GUESS and CONFLICTING - Portfolio's projects.yaml lists VoidDrift as tier: parked (0 hours), but the repo's own docs/DIRECTION.md and roadmap describe active launch-blocker work as if it's the current focus. Which is true right now? |
+| `stakes` | GUESS - a paid ($4.99) public release on itch.io is recoverable (revert to a prior build) but is a live commercial product, so medium vs high is a judgment call. |
+
+```yaml direction
+version: 1
+answered: ""
+purpose: "A $4.99 premium mobile arcade mining game (Rust/Bevy, Android/WASM) sold on itch.io, no microtransactions or ads: mine asteroid debris at a black hole's edge, build a drone fleet, and receive contact from factions you don't understand."
+done_when:
+  - "Launch blockers clear: audio pass, production-tree zoom/scroll, asteroid density, tutorial refinement, Android store assets."
+  - "Structural rework lands (god-class splits, shared helpers, config-driven triggers, dead-code removal)."
+  - "Phase 4b narrative drops (memory-fragment bottles, faction voice differentiation) ship."
+do_not:
+  - "Do not upgrade Bevy - pinned at 0.15.3."
+  - "Never remove DockedAt without first leaving the docked state; never clear one-time signal/tutorial fired-sets."
+  - "No architectural decision without an ADR."
+  - "Never commit .publish.env; keep wasm-opt = false in Cargo.toml."
+audience: players
+hours_per_week: "0"
+stakes: medium
+```
