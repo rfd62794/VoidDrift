@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 use crate::components::*;
-use crate::config::BalanceConfig;
-use crate::drone::spawn::spawn_drone_ship;
+use crate::config::{BalanceConfig, VisualConfig};
+use crate::drone::spawn::spawn_drone_ship_with_visuals;
 
 pub fn auto_refine_system(
     time: Res<Time>,
@@ -94,7 +94,10 @@ pub fn auto_build_drones_system(
     toggles: Res<ProductionToggles>,
     fleet: Res<FleetCount>,
     mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
     cfg: Res<BalanceConfig>,
+    vcfg: Res<VisualConfig>,
 ) {
     if !toggles.build_drones { return; }
     if let Ok(mut station) = station_query.get_single_mut() {
@@ -137,7 +140,7 @@ pub fn auto_build_drones_system(
                 station.ai_cores            -= actual as f32 * cfg.drone.cost_cores;
                 station.drone_count += actual as u32;
                 for _ in 0..actual {
-                    spawn_drone_ship(&mut commands, crate::constants::STATION_POS);
+                    spawn_drone_ship_with_visuals(&mut commands, &mut meshes, &mut materials, crate::constants::STATION_POS, &vcfg);
                 }
                 info!("[Voidrift] Drone assembly complete: {} built. Fleet: {}", actual, fleet.total + actual);
             }
