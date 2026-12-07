@@ -112,7 +112,7 @@ band_width_min     = 0.08
 band_width_max     = 0.18
 grain_angle_deg    = 25.0
 
-[ore.h3_gas]
+[ore.tungsten]
 color_body         = [100, 100, 100]
 color_vein         = [80, 255, 160]
 band_count         = 5
@@ -120,7 +120,7 @@ band_width_min     = 0.10
 band_width_max     = 0.22
 grain_angle_deg    = 15.0
 
-[ore.void_essence]
+[ore.nickel]
 color_body         = [100, 100, 100]
 color_vein         = [160, 80, 255]
 band_count         = 3
@@ -138,13 +138,13 @@ ore_type       = "metal"
 radius         = 22.0
 vertex_count   = 11
 jaggedness     = 0.40
-ore_type       = "h3_gas"
+ore_type       = "tungsten"
 
 [asteroid.outer_ring]
 radius         = 34.0
 vertex_count   = 13
 jaggedness     = 0.45
-ore_type       = "void_essence"
+ore_type       = "nickel"
 
 [production_tree.ore_node]
 radius         = 22.0

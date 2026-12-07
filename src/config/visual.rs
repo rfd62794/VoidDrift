@@ -34,8 +34,8 @@ pub struct OreTypeConfig {
 #[derive(Deserialize, Clone, Debug)]
 pub struct OreConfig {
     pub metal: OreTypeConfig,
-    pub h3_gas: OreTypeConfig,
-    pub void_essence: OreTypeConfig,
+    pub tungsten: OreTypeConfig,
+    pub nickel: OreTypeConfig,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -381,5 +381,14 @@ mod tests {
         assert!(config.drone.mission.cargo_bar_height > 0.0);
         assert!(config.drone.mission.map_icon_width > 0.0);
         assert!(config.drone.mission.map_icon_height > 0.0);
+    }
+
+    // Test anchor for Issue #58: ore visual keys match the gameplay names
+    #[test]
+    fn test_ore_visual_keys_renamed_to_gameplay_names() {
+        let config = VisualConfig::load();
+        // Tungsten and Nickel keep their existing palettes under their own names.
+        assert_eq!(config.ore.tungsten.color_vein, [80, 255, 160]);
+        assert_eq!(config.ore.nickel.color_vein, [160, 80, 255]);
     }
 }
