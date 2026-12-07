@@ -64,7 +64,10 @@ zoom_max = 8.0
 zoom_speed = 0.01
 
 [asteroid_spawning]
+# max_per_field: per-field cap, declared but not read by any system yet (see #44).
 max_per_field = 1
+# max_active_asteroids: global cap on live asteroids; the respawn system stops at this count.
+max_active_asteroids = 8
 spawn_distance_min = 200.0
 spawn_distance_max = 380.0
 spawn_retry_count = 10
