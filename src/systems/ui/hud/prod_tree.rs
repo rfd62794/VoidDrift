@@ -247,8 +247,8 @@ pub fn render_production_tree(
                 let ingot_cfg = &visual_cfg.production_tree.ingot_node;
                 let base_color = match ore {
                     OreDeposit::Iron => rgb_u8_to_egui(visual_cfg.ore.metal.color_vein),
-                    OreDeposit::Tungsten => rgb_u8_to_egui(visual_cfg.ore.h3_gas.color_vein),
-                    OreDeposit::Nickel => rgb_u8_to_egui(visual_cfg.ore.void_essence.color_vein),
+                    OreDeposit::Tungsten => rgb_u8_to_egui(visual_cfg.ore.tungsten.color_vein),
+                    OreDeposit::Nickel => rgb_u8_to_egui(visual_cfg.ore.nickel.color_vein),
                     OreDeposit::Aluminum => rgb_u8_to_egui(visual_cfg.ore.metal.color_vein),
                 };
                 let ingot_config = IngotNodeConfig {
@@ -269,11 +269,11 @@ pub fn render_production_tree(
                         (rgb_u8_to_egui(cfg.color_body), rgb_u8_to_egui(cfg.color_vein), cfg.band_count, cfg.band_width_min, cfg.band_width_max, cfg.grain_angle_deg)
                     },
                     OreDeposit::Tungsten => {
-                        let cfg = &visual_cfg.ore.h3_gas;
+                        let cfg = &visual_cfg.ore.tungsten;
                         (rgb_u8_to_egui(cfg.color_body), rgb_u8_to_egui(cfg.color_vein), cfg.band_count, cfg.band_width_min, cfg.band_width_max, cfg.grain_angle_deg)
                     },
                     OreDeposit::Nickel => {
-                        let cfg = &visual_cfg.ore.void_essence;
+                        let cfg = &visual_cfg.ore.nickel;
                         (rgb_u8_to_egui(cfg.color_body), rgb_u8_to_egui(cfg.color_vein), cfg.band_count, cfg.band_width_min, cfg.band_width_max, cfg.grain_angle_deg)
                     },
                     OreDeposit::Aluminum => {

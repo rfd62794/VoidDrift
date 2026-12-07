@@ -101,8 +101,8 @@ pub fn spawn_asteroid(
     let ore_key = ore_config_key(&ore_type);
     let ore_config = match ore_key {
         "metal" => &vcfg.ore.metal,
-        "h3_gas" => &vcfg.ore.h3_gas,
-        "void_essence" => &vcfg.ore.void_essence,
+        "tungsten" => &vcfg.ore.tungsten,
+        "nickel" => &vcfg.ore.nickel,
         _ => &vcfg.ore.metal,
     };
 
