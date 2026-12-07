@@ -6,8 +6,8 @@ use crate::config::VisualConfig;
 pub fn ore_config_key(ore: &OreDeposit) -> &'static str {
     match ore {
         OreDeposit::Iron => "metal",
-        OreDeposit::Tungsten => "h3_gas",
-        OreDeposit::Nickel => "void_essence",
+        OreDeposit::Tungsten => "tungsten",
+        OreDeposit::Nickel => "nickel",
         OreDeposit::Aluminum => "metal",
     }
 }
@@ -52,8 +52,8 @@ mod tests {
     fn test_ore_deposit_lookup_consistent() {
         // Test ore_config_key
         assert_eq!(ore_config_key(&OreDeposit::Iron), "metal");
-        assert_eq!(ore_config_key(&OreDeposit::Tungsten), "h3_gas");
-        assert_eq!(ore_config_key(&OreDeposit::Nickel), "void_essence");
+        assert_eq!(ore_config_key(&OreDeposit::Tungsten), "tungsten");
+        assert_eq!(ore_config_key(&OreDeposit::Nickel), "nickel");
         assert_eq!(ore_config_key(&OreDeposit::Aluminum), "metal");
 
         // Test ore_name
