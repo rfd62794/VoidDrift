@@ -131,6 +131,28 @@ pub fn restore_save_state(
     });
 }
 
+/// Rebuilds a drone's AutonomousAssignment from its save entry (#56).
+/// Saves with an ore type restore the saved sector and ore. Older saves
+/// (no ore recorded) keep the previous fallback: Iron, "Inner Ring".
+pub fn restored_assignment(d: &crate::systems::persistence::save::DroneSaveData) -> Option<AutonomousAssignment> {
+    let target_pos = Vec2::new(d.assignment_pos_x, d.assignment_pos_y);
+    if let Some(ore_type) = d.assignment_ore.as_deref().and_then(ore_from_name) {
+        return Some(AutonomousAssignment {
+            target_pos,
+            ore_type,
+            sector_name: d.assignment_sector.clone(),
+        });
+    }
+    if target_pos != Vec2::ZERO {
+        return Some(AutonomousAssignment {
+            target_pos,
+            ore_type: OreDeposit::Iron,
+            sector_name: "Inner Ring".to_string(),
+        });
+    }
+    None
+}
+
 /// Spawns saved drone entities from save data using Architecture B components.
 pub fn spawn_saved_drones(
     save_data: &SaveData,
@@ -143,12 +165,8 @@ pub fn spawn_saved_drones(
     for (i, d) in save_data.drones.iter().enumerate().take(drone_count) {
         let pos = Vec2::new(d.pos_x, d.pos_y);
         let ship_ent = spawn_drone_ship_with_visuals(commands, meshes, materials, pos, vcfg);
-        if d.assignment_pos_x != 0.0 || d.assignment_pos_y != 0.0 {
-            commands.entity(ship_ent).insert(AutonomousAssignment {
-                target_pos: Vec2::new(d.assignment_pos_x, d.assignment_pos_y),
-                ore_type: OreDeposit::Iron,
-                sector_name: "Inner Ring".to_string(),
-            });
+        if let Some(assignment) = restored_assignment(d) {
+            commands.entity(ship_ent).insert(assignment);
         }
         let _ = i; // index unused
     }
@@ -165,5 +183,43 @@ pub fn apply_dev_mode_signal(menu_state: &mut MainMenuState, signal_log: &mut Si
         signal_log.entries.push_back("ECHO: DEVELOPER MODE ENABLED.".to_string());
         signal_log.entries.push_back("ECHO: STAGE SAVES NOW ACCESSIBLE.".to_string());
         menu_state.dev_mode_signal_fired = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::systems::persistence::save::DroneSaveData;
+
+    fn entry(sector: &str, ore: Option<&str>, x: f32, y: f32) -> DroneSaveData {
+        DroneSaveData {
+            assignment_sector: sector.to_string(),
+            assignment_ore: ore.map(str::to_string),
+            assignment_pos_x: x,
+            assignment_pos_y: y,
+            hull_forge: None,
+            core_fabricator: None,
+            drone_bay: None,
+            pos_x: 0.0,
+            pos_y: 0.0,
+            heading: 0.0,
+        }
+    }
+
+    // Test anchor for Issue #56: assignment survives save -> load
+    #[test]
+    fn test_restored_assignment_round_trip() {
+        let a = restored_assignment(&entry("Middle Ring", Some("NICKEL"), 380.0, -280.0)).unwrap();
+        assert_eq!(a.sector_name, "Middle Ring");
+        assert_eq!(a.ore_type, OreDeposit::Nickel);
+        assert_eq!(a.target_pos, Vec2::new(380.0, -280.0));
+    }
+
+    #[test]
+    fn test_restored_assignment_legacy_fallback() {
+        let a = restored_assignment(&entry("Unknown", None, 10.0, 0.0)).unwrap();
+        assert_eq!(a.ore_type, OreDeposit::Iron);
+        assert_eq!(a.sector_name, "Inner Ring");
+        assert!(restored_assignment(&entry("Unknown", None, 0.0, 0.0)).is_none());
     }
 }
