@@ -21,6 +21,17 @@ pub fn ore_name(ore: &OreDeposit) -> &'static str {
     }
 }
 
+/// Inverse of `ore_name`. Used to read ore types back from save files.
+pub fn ore_from_name(name: &str) -> Option<OreDeposit> {
+    match name {
+        "IRON"     => Some(OreDeposit::Iron),
+        "TUNGSTEN" => Some(OreDeposit::Tungsten),
+        "NICKEL"   => Some(OreDeposit::Nickel),
+        "ALUMINUM" => Some(OreDeposit::Aluminum),
+        _ => None,
+    }
+}
+
 pub fn ore_laser_required(ore: &OreDeposit) -> LaserTier {
     match ore {
         OreDeposit::Iron     => LaserTier::Basic,
@@ -61,6 +72,12 @@ mod tests {
         assert_eq!(ore_name(&OreDeposit::Tungsten), "TUNGSTEN");
         assert_eq!(ore_name(&OreDeposit::Nickel), "NICKEL");
         assert_eq!(ore_name(&OreDeposit::Aluminum), "ALUMINUM");
+
+        // Test ore_from_name round-trips ore_name (#56)
+        for ore in [OreDeposit::Iron, OreDeposit::Tungsten, OreDeposit::Nickel, OreDeposit::Aluminum] {
+            assert_eq!(ore_from_name(ore_name(&ore)), Some(ore));
+        }
+        assert_eq!(ore_from_name("H3_GAS"), None);
 
         // Test ore_laser_required
         assert_eq!(ore_laser_required(&OreDeposit::Iron), LaserTier::Basic);

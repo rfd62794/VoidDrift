@@ -85,6 +85,9 @@ pub enum SaveCategory {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct DroneSaveData {
     pub assignment_sector: String,
+    /// Ore type of the drone's AutonomousAssignment, as `ore_name` text.
+    /// None for idle drones and for saves written before #56.
+    #[serde(default)] pub assignment_ore: Option<String>,
     pub assignment_pos_x: f32,
     pub assignment_pos_y: f32,
     pub hull_forge: Option<f32>,

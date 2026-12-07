@@ -13,7 +13,7 @@ pub fn collect_save_data(
     station: &Station,
     opening: &OpeningSequence,
     active_tab: &ActiveStationTab,
-    drone_query: &Query<(&Ship, &Transform, &LastHeading, Option<&AutopilotTarget>), (With<AutonomousShip>, With<Drone>)>,
+    drone_query: &Query<(&Ship, &Transform, &LastHeading, Option<&AutopilotTarget>, Option<&AutonomousAssignment>), (With<AutonomousShip>, With<Drone>)>,
     requests_tab: &RequestsTabState,
     signal_log: &SignalLog,
     time: &Res<Time>,
@@ -54,18 +54,13 @@ pub fn collect_save_data(
         tab_foundry: false, // TODO: collect from tabs resource
         tab_hangar: false, // TODO: collect from tabs resource
         drone_count: station.drone_count as u8,
-        drones: drone_query.iter().map(|(_ship, transform, heading, target)| {
-            DroneSaveData {
-                assignment_sector: "Unknown".to_string(),
-                assignment_pos_x: target.map(|t| t.destination.x).unwrap_or(0.0),
-                assignment_pos_y: target.map(|t| t.destination.y).unwrap_or(0.0),
-                hull_forge: None,
-                core_fabricator: None,
-                drone_bay: None,
-                pos_x: transform.translation.x,
-                pos_y: transform.translation.y,
-                heading: heading.0,
-            }
+        drones: drone_query.iter().map(|(_ship, transform, heading, target, assignment)| {
+            drone_save_entry(
+                transform.translation.truncate(),
+                heading.0,
+                target.map(|t| t.destination),
+                assignment,
+            )
         }).collect(),
         sectors_discovered: vec![], // TODO: collect from world
         active_tab: format!("{:?}", active_tab),
@@ -78,13 +73,48 @@ pub fn collect_save_data(
     }
 }
 
+/// Builds one drone's save entry. A drone with an AutonomousAssignment saves
+/// that assignment (sector, ore, target); an idle drone keeps the old shape
+/// (sector "Unknown", autopilot destination). See #56.
+pub fn drone_save_entry(
+    pos: Vec2,
+    heading: f32,
+    autopilot_destination: Option<Vec2>,
+    assignment: Option<&AutonomousAssignment>,
+) -> DroneSaveData {
+    let (sector, ore, target) = match assignment {
+        Some(a) => (
+            a.sector_name.clone(),
+            Some(crate::components::ore_name(&a.ore_type).to_string()),
+            a.target_pos,
+        ),
+        None => (
+            "Unknown".to_string(),
+            None,
+            autopilot_destination.unwrap_or(Vec2::ZERO),
+        ),
+    };
+    DroneSaveData {
+        assignment_sector: sector,
+        assignment_ore: ore,
+        assignment_pos_x: target.x,
+        assignment_pos_y: target.y,
+        hull_forge: None,
+        core_fabricator: None,
+        drone_bay: None,
+        pos_x: pos.x,
+        pos_y: pos.y,
+        heading,
+    }
+}
+
 // Autosave system
 pub fn autosave_system(
     mut events: EventReader<AutosaveEvent>,
     station_query: Query<&Station, (With<Station>, Without<Ship>, Without<Drone>)>,
     opening: Res<OpeningSequence>,
     active_tab: Res<ActiveStationTab>,
-    drone_query: Query<(&Ship, &Transform, &LastHeading, Option<&AutopilotTarget>), (With<AutonomousShip>, With<Drone>)>,
+    drone_query: Query<(&Ship, &Transform, &LastHeading, Option<&AutopilotTarget>, Option<&AutonomousAssignment>), (With<AutonomousShip>, With<Drone>)>,
     requests_tab: Res<RequestsTabState>,
     signal_log: Res<SignalLog>,
     time: Res<Time>,
@@ -122,7 +152,7 @@ pub fn save_request_system(
     station_query: Query<&Station, (With<Station>, Without<Ship>, Without<Drone>)>,
     opening: Res<OpeningSequence>,
     active_tab: Res<ActiveStationTab>,
-    drone_query: Query<(&Ship, &Transform, &LastHeading, Option<&AutopilotTarget>), (With<AutonomousShip>, With<Drone>)>,
+    drone_query: Query<(&Ship, &Transform, &LastHeading, Option<&AutopilotTarget>, Option<&AutonomousAssignment>), (With<AutonomousShip>, With<Drone>)>,
     requests_tab: Res<RequestsTabState>,
     signal_log: Res<SignalLog>,
     time: Res<Time>,
@@ -154,5 +184,41 @@ pub fn save_request_system(
                 info!("Game saved successfully: {}", event.name);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Test anchor for Issue #56: assigned drone saves its real sector and ore
+    #[test]
+    fn test_drone_save_entry_keeps_assignment() {
+        let a = AutonomousAssignment {
+            target_pos: Vec2::new(-220.0, 340.0),
+            ore_type: OreDeposit::Tungsten,
+            sector_name: "Middle Ring".to_string(),
+        };
+        let d = drone_save_entry(Vec2::new(1.0, 2.0), 0.5, Some(Vec2::new(9.0, 9.0)), Some(&a));
+        assert_eq!(d.assignment_sector, "Middle Ring");
+        assert_eq!(d.assignment_ore.as_deref(), Some("TUNGSTEN"));
+        assert_eq!((d.assignment_pos_x, d.assignment_pos_y), (-220.0, 340.0));
+        assert_eq!((d.pos_x, d.pos_y, d.heading), (1.0, 2.0, 0.5));
+    }
+
+    #[test]
+    fn test_drone_save_entry_idle_drone_unchanged_shape() {
+        let d = drone_save_entry(Vec2::ZERO, 0.0, Some(Vec2::new(5.0, 6.0)), None);
+        assert_eq!(d.assignment_sector, "Unknown");
+        assert_eq!(d.assignment_ore, None);
+        assert_eq!((d.assignment_pos_x, d.assignment_pos_y), (5.0, 6.0));
+    }
+
+    #[test]
+    fn test_legacy_drone_save_without_ore_still_loads() {
+        let json = r#"{"assignment_sector":"Unknown","assignment_pos_x":1.0,"assignment_pos_y":2.0,
+            "hull_forge":null,"core_fabricator":null,"drone_bay":null,"pos_x":0.0,"pos_y":0.0,"heading":0.0}"#;
+        let d: DroneSaveData = serde_json::from_str(json).expect("legacy entry parses");
+        assert_eq!(d.assignment_ore, None);
     }
 }
