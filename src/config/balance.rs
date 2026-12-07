@@ -104,7 +104,10 @@ pub struct MapConfig {
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct AsteroidSpawningConfig {
+    /// Per-field cap. Declared but not yet read by any system (#44).
     pub max_per_field: u32,
+    /// Global cap on live asteroids, copied onto Station at spawn (#44).
+    pub max_active_asteroids: u32,
     pub spawn_distance_min: f32,
     pub spawn_distance_max: f32,
     pub spawn_retry_count: usize,
@@ -150,6 +153,13 @@ impl BalanceConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Test anchor for Issue #44: max_active_asteroids comes from balance.toml
+    #[test]
+    fn test_max_active_asteroids_loads_from_balance_toml() {
+        let config = BalanceConfig::load();
+        assert_eq!(config.asteroid_spawning.max_active_asteroids, 8);
+    }
 
     // Test anchor for Issue #59: test_ring_config_loads_all_three_rings
     #[test]
